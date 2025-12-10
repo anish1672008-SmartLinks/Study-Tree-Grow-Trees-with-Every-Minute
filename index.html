@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Study Tree — Grow While You Study 🌱</title>
+<style>
+  :root{
+    --bg:#e6f7ef;
+    --panel:#ffffff;
+    --accent:#2e8b57;
+    --muted:#6b7280;
+    --glass: rgba(255,255,255,0.7);
+  }
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;}
+  body{background: linear-gradient(180deg,#dff3ea 0%, #bfead4 100%);display:flex;align-items:center;justify-content:center;padding:12px;}
+  .app{
+    width:100%;
+    max-width:1100px;
+    min-height:640px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.9), rgba(250,255,250,0.95));
+    border-radius:18px;
+    box-shadow:0 10px 30px rgba(12,50,20,0.12);
+    display:grid;
+    grid-template-columns: 360px 1fr;
+    gap:18px;
+    padding:18px;
+  }
+  /* LEFT PANEL */
+  .left{
+    padding:14px;
+    border-radius:12px;
+    background:var(--panel);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.04);
+    display:flex;flex-direction:column;gap:12px;
+  }
+  .brand{display:flex;gap:10px;align-items:center}
+  .logo{font-size:22px;background:var(--accent);color:white;padding:10px;border-radius:10px;width:52px;height:52px;display:flex;align-items:center;justify-content:center}
+  h1{font-size:18px;margin:0}
+  p.s{margin:0;color:var(--muted);font-size:13px}
+  .control{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{background:var(--accent);color:#fff;padding:10px 12px;border-radius:10px;border:none;cursor:pointer;font-weight:600}
+  .btn.secondary{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+  .small{padding:6px 8px;font-size:13px}
+  .timerBox{background:linear-gradient(180deg,#ffffff,#f2fff4);padding:12px;border-radius:12px;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,0.04)}
+  .timerVal{font-size:34px;font-weight:700;color:var(--accent)}
+  .progress{height:10px;background: #e6f0ea;border-radius:999px;margin-top:10px;overflow:hidden}
+  .progress > i{display:block;height:100%;background:linear-gradient(90deg,#6cd07b,#2e8b57);width:0%;}
+  .settings{display:flex;flex-direction:column;gap:8px}
+  label{font-size:13px;color:var(--muted)}
+  select,input{padding:8px;border-radius:8px;border:1px solid #d7e8db}
+  .statGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stat{background:var(--glass);padding:10px;border-radius:8px;text-align:center}
+  .forestPreview{background:linear-gradient(180deg,#f9fff7,#dff8e8);border-radius:12px;padding:10px;min-height:120px;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center}
+  .row{display:flex;gap:8px;align-items:center}
+  .avatarPicker{display:flex;gap:8px;flex-wrap:wrap}
+  .avatar{width:60px;height:60px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:2px solid transparent}
+  .avatar.selected{border-color:var(--accent)}
+  /* RIGHT PANEL */
+  .right{padding:12px;border-radius:12px;background:linear-gradient(180deg,#f8fff9,#f0fff5);box-shadow:0 6px 18px rgba(0,0,0,0.03);display:flex;flex-direction:column}
+  .stageArea{flex:1;display:flex;gap:12px}
+  .garden{flex:1;background:linear-gradient(180deg,#d7f3df,#c8f0d4);border-radius:12px;padding:12px;position:relative;overflow:hidden}
+  .hud{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:6px 6px}
+  .hud .left{display:flex;gap:8px;align-items:center}
+  .forestRow{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+  .treeSlot{width:120px;height:180px;background:rgba(255,255,255,0.4);border-radius:12px;display:flex;align-items:flex-end;justify-content:center;padding:8px;position:relative;overflow:visible}
+  .treeSlot .ground{position:absolute;bottom:8px;height:16px;width:100%;background:#7c6b45;border-radius:8px 8px 2px 2px}
+  .seed{transform-origin:center bottom}
+  .plant{transition:transform 600ms ease, opacity 300ms}
+  .stageLabel{font-size:12px;color:var(--muted)}
+  /* animation for plant growth using scale */
+  .g-scale-0{transform:scale(0.25) translateY(36px);opacity:0.6}
+  .g-scale-1{transform:scale(0.55) translateY(18px);opacity:0.9}
+  .g-scale-2{transform:scale(0.85) translateY(6px);opacity:1}
+  .g-scale-3{transform:scale(1.05) translateY(0px)}
+  .g-scale-4{transform:scale(1.18)}
+  .animal{position:absolute;right:12px;bottom:20px;font-size:28px;opacity:0.95}
+  /* animals floating */
+  @keyframes floaty { 0%{transform:translateY(0)}50%{transform:translateY(-6px)}100%{transform:translateY(0)}}
+  .animal{animation: floaty 3s ease-in-out infinite}
+  /* shop modal */
+  .modal{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(10,20,10,0.35);display:none;align-items:center;justify-content:center}
+  .modal.open{display:flex}
+  .card{background:white;padding:12px;border-radius:12px;min-width:300px;max-width:760px;box-shadow:0 8px 30px rgba(0,0,0,0.12)}
+  .shopGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .shopItem{padding:10px;border-radius:10px;border:1px dashed #e1efe1;text-align:center}
+  .muted{color:var(--muted);font-size:13px}
+  footer{display:flex;gap:8px;align-items:center;justify-content:space-between;padding-top:6px;color:var(--muted);font-size:13px}
+  /* responsive */
+  @media (max-width:880px){
+    .app{grid-template-columns:1fr; padding:10px}
+    .left{order:2}
+    .right{order:1}
+    .treeSlot{width:46%;height:160px}
+    .shopGrid{grid-template-columns:repeat(2,1fr)}
+  }
+  /* small badges */
+  .badge{display:inline-block;padding:6px 8px;border-radius:999px;background:#fff;color:var(--accent);font-weight:700;border:1px solid #e6f7ee}
+  /* notification */
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;background:#fff;padding:10px 14px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.12);display:none}
+  .toast.show{display:block}
+</style>
+</head>
+<body>
+<div class="app" role="application" aria-label="Study Tree App">
+  <div class="left">
+    <div class="brand">
+      <div class="logo">🌱</div>
+      <div>
+        <h1>Study Tree</h1>
+        <p class="s">Focus, grow trees, unlock animals & badges</p>
+      </div>
+    </div>
+
+    <div class="timerBox" aria-live="polite">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div class="timerLabel muted">Session Timer</div>
+          <div class="timerVal" id="displayTimer">00:00:00</div>
+        </div>
+        <div style="text-align:right">
+          <div class="muted">Coins</div>
+          <div class="badge" id="coins">0</div>
+        </div>
+      </div>
+      <div class="progress" aria-hidden="true" style="margin-top:12px"><i id="progBar"></i></div>
+      <div style="display:flex;gap:8px;margin-top:10px;justify-content:center">
+        <button class="btn small" id="startBtn">Start</button>
+        <button class="btn secondary small" id="pauseBtn">Pause</button>
+        <button class="btn secondary small" id="endBtn">End</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px;justify-content:center">
+        <select id="presetTime">
+          <option value="900">15 min</option>
+          <option value="1800">30 min</option>
+          <option value="3600" selected>1 hour</option>
+          <option value="7200">2 hours</option>
+          <option value="0">Unlimited</option>
+        </select>
+        <button class="btn secondary small" id="setGoalBtn">Set Goal</button>
+      </div>
+    </div>
+
+    <div class="settings">
+      <div class="statGrid">
+        <div class="stat">
+          <div class="muted">Total Study</div>
+          <div id="totalStudy" style="font-weight:700;font-size:18px">0m</div>
+        </div>
+        <div class="stat">
+          <div class="muted">Trees Grown</div>
+          <div id="totalTrees" style="font-weight:700;font-size:18px">0</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;align-items:center;justify-content:space-between">
+        <div class="muted">Forest Level</div>
+        <div class="badge" id="forestLevel">1</div>
+      </div>
+
+      <div style="margin-top:8px">
+        <div class="muted">Choose Avatar</div>
+        <div class="avatarPicker" id="avatarPicker">
+          <div class="avatar selected" data-av="boy">👦</div>
+          <div class="avatar" data-av="girl">👧</div>
+          <div class="avatar" data-av="stick">🧑</div>
+          <div class="avatar" data-av="sil">🕴️</div>
+        </div>
+      </div>
+
+      <div style="margin-top:8px">
+        <div class="muted">Daily Missions</div>
+        <div id="missions" style="display:flex;flex-direction:column;gap:6px;margin-top:6px"></div>
+      </div>
+
+      <div style="margin-top:6px">
+        <button class="btn" id="shopBtn">Rewards Shop</button>
+        <button class="btn secondary" id="shareBtn">Share Forest</button>
+      </div>
+    </div>
+
+    <div class="forestPreview" aria-hidden="false">
+      <div class="muted">Forest Preview</div>
+      <div id="miniForest" style="display:flex;gap:6px;align-items:center"></div>
+      <div style="font-size:12px;color:var(--muted)">Animals unlocked: <span id="animalsUnlocked">None</span></div>
+    </div>
+
+    <footer>
+      <div class="muted">Streak: <span id="streak">0</span> days</div>
+      <div class="muted">Badges: <span id="badgeCount">0</span></div>
+    </footer>
+  </div>
+
+  <div class="right">
+    <div class="hud">
+      <div class="left">
+        <div class="muted">Forest Level</div>
+        <div class="badge" id="hudForest">1</div>
+      </div>
+      <div>
+        <div class="muted">Current Stage</div>
+        <div id="currStage" style="font-weight:700">Idle</div>
+      </div>
+      <div>
+        <div class="muted">Session XP</div>
+        <div id="sessionXP" style="font-weight:700">0</div>
+      </div>
+    </div>
+
+    <div class="stageArea">
+      <div class="garden" id="garden" aria-live="polite">
+        <div style="position:absolute;left:8px;top:8px" class="muted">Garden</div>
+        <div class="forestRow" id="forestRow" style="margin-top:28px"></div>
+
+        <!-- animals area -->
+        <div id="animalArea"></div>
+
+        <!-- focus shield overlay -->
+        <div id="focusOverlay" style="position:absolute;inset:0;background:rgba(255,255,255,0.6);display:none;align-items:center;justify-content:center;z-index:20">
+          <div style="background:rgba(255,255,255,0.98);padding:14px;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,0.12);text-align:center">
+            <div style="font-size:20px">⚠️ Focus Lost</div>
+            <div class="muted" style="margin-top:6px">Return to the app within <span id="focusCountdown">20</span>s or current tree may dry.</div>
+            <div style="margin-top:10px"><button class="btn" id="returnBtn">I'm back</button></div>
+          </div>
+        </div>
+
+      </div>
+
+      <div style="width:340px;display:flex;flex-direction:column;gap:8px">
+        <div style="background:linear-gradient(180deg,#fff,#f6fff8);padding:10px;border-radius:12px;min-height:140px">
+          <div style="font-weight:700">Session Controls</div>
+          <div class="muted" style="font-size:13px">Goal and progress for current session</div>
+
+          <div style="margin-top:8px">
+            <div class="muted">Goal</div>
+            <div id="goalText">1 hour</div>
+            <div class="muted" style="margin-top:8px">Progress</div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <div style="flex:1;background:#e9f4ea;height:12px;border-radius:999px;overflow:hidden"><i id="sessionBar" style="display:block;height:100%;background:linear-gradient(90deg,#68d17f,#2e8b57);width:0%"></i></div>
+              <div id="progressText" style="min-width:40px;text-align:right">0%</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="background:linear-gradient(180deg,#fff,#f7fff9);padding:10px;border-radius:12px">
+          <div style="font-weight:700">Shop / Rewards</div>
+          <div class="muted" style="font-size:13px">Spend coins to buy decorations/animals</div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn small" id="buyTree">Buy Tree (30)</button>
+            <button class="btn small" id="buyBird">Buy Bird (20)</button>
+            <button class="btn small" id="openShop">More</button>
+          </div>
+        </div>
+
+        <div style="background:linear-gradient(180deg,#fff,#f7fff9);padding:10px;border-radius:12px">
+          <div style="font-weight:700">Achievements</div>
+          <div id="achieveList" style="margin-top:8px" class="muted">No badges yet</div>
+        </div>
+
+        <div style="background:linear-gradient(180deg,#fff,#f7fff9);padding:10px;border-radius:12px">
+          <div style="font-weight:700">Animals</div>
+          <div id="animalList" style="margin-top:8px" class="muted">Locked</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:12px;display:flex;gap:8px;align-items:center;justify-content:space-between">
+      <div class="muted">Tip: Try not to switch tabs while session is running. Focus Shield will warn you.</div>
+      <div>
+        <button class="btn small" id="resetBtn">Reset Progress</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- shop modal -->
+<div class="modal" id="modal">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 style="margin:0">Rewards Shop</h3><button class="btn secondary small" id="closeModal">Close</button>
+    </div>
+    <div style="margin-top:8px" class="shopGrid" id="shopGrid">
+      <!-- items injected -->
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/*
+  Study Tree App — Single file implementation
+  - All data persisted in localStorage under key 'studyTreeData'
+  - Forest level rules: every hour of TOTAL study gives 2 trees (per user's request)
+    -- Implementation: when totalStudyMinutes increases, we compute treesFromTime = floor(totalMinutes/60) * 2
+    -- Extra trees can be earned via shop or achievements.
+  - Focus Shield: when document.hidden triggers, start countdown; if exceed -> dry current active-growing tree
+  - Growth model: each tree has progress points (0..100). During a session, growth points increase by 1 per minute by default, faster if user sets presets.
+  - Missions, badges, animals unlock thresholds -> managed in data.
+*/
+
+/* ---------- Utilities ---------- */
+const fmtHMS = s => {
+  const h = Math.floor(s/3600), m = Math.floor((s%3600)/60), sec = s%60;
+  return [h,m,sec].map(x=>String(x).padStart(2,'0')).join(':');
+};
+const toast = (t, ms=2500) => {
+  const el = document.getElementById('toast');
+  el.textContent = t; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), ms);
+};
+
+/* ---------- persistent data ---------- */
+const defaultData = {
+  totalStudyMinutes: 0,
+  coins: 0,
+  trees: [], // each: {id, progress(0-100), createdAt, alive:boolean}
+  avatars: {selected:'boy'},
+  forestLevel:1,
+  streak:0,
+  lastStudyDay:null,
+  badges:[],
+  animalsUnlocked:[],
+  shopItemsOwned:[],
+  missions:{}, // id->done boolean
+};
+let DATA = JSON.parse(localStorage.getItem('studyTreeData')||'null') || defaultData;
+
+/* ---------- config thresholds ---------- */
+const ANIMAL_THRESH = [
+  {name:'Bird', hours:1, emoji:'🐦'},
+  {name:'Rabbit', hours:2, emoji:'🐰'},
+  {name:'Squirrel', hours:3, emoji:'🐿️'},
+  {name:'Deer', hours:4, emoji:'🦌'},
+  {name:'Dog', hours:6, emoji:'🐶'},
+  {name:'Peacock', hours:10, emoji:'🦚'}
+];
+const BADGES = [
+  {id:'1hour', label:'1 hour focus', check: d => d.totalStudyMinutes>=60},
+  {id:'10trees', label:'10 trees', check: d => totalTreesCount(d)>=10}
+];
+/* ---------- helper to count trees ---------- */
+function totalTreesCount(data){
+  return data.trees.filter(t=>t.alive).length;
+}
+function recalcForestLevel(){
+  // Example: level grows with totalStudyMinutes: every 60 minutes => level up by 1
+  const level = Math.max(1, Math.floor(DATA.totalStudyMinutes/60)+1);
+  DATA.forestLevel = level;
+  document.getElementById('forestLevel').textContent = level;
+  document.getElementById('hudForest').textContent = level;
+}
+
+/* ---------- tree awarding rule per user's request ----------
+   Every 60 minutes of TOTAL study => 2 trees. We'll ensure treesFromTime computed accordingly,
+   and then additional trees via shop/achievements are appended.
+*/
+function ensureTreesFromTime(){
+  const cntFromTime = Math.floor(DATA.totalStudyMinutes/60) * 2;
+  // count how many trees were credited by time origin
+  const timeCredited = DATA.trees.filter(t=>t.fromTime).length;
+  const toCreate = cntFromTime - timeCredited;
+  for(let i=0;i<toCreate;i++){
+    createTree({fromTime:true});
+  }
+}
+
+/* ---------- create tree object ---------- */
+function createTree({fromTime=false} = {}){
+  const id = 't'+Date.now()+'_'+Math.random().toString(36).slice(2,6);
+  DATA.trees.push({id,progress:0,createdAt:Date.now(),alive:true,fromTime});
+  saveData(); renderForest(); updateStats();
+}
+
+/* ---------- save/load ---------- */
+function saveData(){ localStorage.setItem('studyTreeData', JSON.stringify(DATA)); }
+function resetData(){
+  if(!confirm('Reset all progress? This will delete trees, coins and badges.')) return;
+  DATA = JSON.parse(JSON.stringify(defaultData));
+  saveData(); renderAll(); toast('Progress reset');
+}
+
+/* ---------- render UI ---------- */
+function renderForest(){
+  const row = document.getElementById('forestRow');
+  row.innerHTML = '';
+  // show up to 8 slots depending on forest level*2
+  const slots = Math.max(4, DATA.forestLevel*2);
+  // ensure some trees exist visually: show DATA.trees, rest empty slots
+  for(let i=0;i<slots;i++){
+    const slot = document.createElement('div'); slot.className='treeSlot';
+    // ground
+    const ground = document.createElement('div'); ground.className='ground';
+    slot.appendChild(ground);
+    const plant = document.createElement('div'); plant.className='plant';
+    plant.style.transition = 'transform 600ms, opacity 400ms';
+    if(DATA.trees[i]){
+      const t = DATA.trees[i];
+      if(!t.alive){
+        plant.innerHTML = '<div style="opacity:0.6">💀</div>';
+        plant.classList.add('g-scale-0');
+      } else {
+        // progress maps to stage class
+        const prog = t.progress; // 0 - 100
+        let cls = 'g-scale-0', stageLabel='Seed';
+        if(prog<12){cls='g-scale-0'; stageLabel='Seed'}
+        else if(prog<32){cls='g-scale-1'; stageLabel='Sprout'}
+        else if(prog<58){cls='g-scale-2'; stageLabel='Young Plant'}
+        else if(prog<86){cls='g-scale-3'; stageLabel='Tree'}
+        else {cls='g-scale-4'; stageLabel='Big Tree'}
+        plant.classList.add(cls);
+        plant.innerHTML = `<div style="text-align:center;font-size:34px">${t.alive? '🌳' : '💀'}</div><div class="stageLabel">${stageLabel}</div>`;
+      }
+      // right-click to remove
+      plant.oncontextmenu = (e)=>{ e.preventDefault(); if(confirm('Remove this tree?')){ DATA.trees.splice(i,1); saveData(); renderAll(); } }
+    } else {
+      plant.innerHTML = '<div style="font-size:30px">🌱</div><div class="stageLabel">Empty</div>';
+      plant.classList.add('g-scale-0');
+    }
+    slot.appendChild(plant);
+    row.appendChild(slot);
+  }
+
+  // animals area
+  const animalArea = document.getElementById('animalArea');
+  animalArea.innerHTML = '';
+  const unlocked = DATA.animalsUnlocked;
+  if(unlocked.length>0){
+    unlocked.slice(0,4).forEach((a,i)=>{
+      const el = document.createElement('div');
+      el.className='animal';
+      el.style.right = (12 + i*46)+'px';
+      el.textContent = a.emoji;
+      animalArea.appendChild(el);
+    });
+  }
+}
+
+function updateStats(){
+  document.getElementById('coins').textContent = DATA.coins;
+  document.getElementById('totalStudy').textContent = DATA.totalStudyMinutes+'m';
+  document.getElementById('totalTrees').textContent = totalTreesCount(DATA);
+  document.getElementById('miniForest').innerHTML = DATA.trees.slice(0,6).map(t=> (t.alive ? '🌳' : '💀') ).join(' ');
+  document.getElementById('animalsUnlocked').textContent = DATA.animalsUnlocked.length ? DATA.animalsUnlocked.map(a=>a.name).join(', ') : 'None';
+  document.getElementById('streak').textContent = DATA.streak;
+  document.getElementById('badgeCount').textContent = DATA.badges.length;
+  // animals list
+  const al = document.getElementById('animalList');
+  if(DATA.animalsUnlocked.length) al.innerHTML = DATA.animalsUnlocked.map(a=>`${a.emoji} ${a.name}`).join(' • ');
+  else al.innerHTML = '<span class="muted">Locked — study more to unlock animals</span>';
+}
+
+/* ---------- missions ---------- */
+function setupMissions(){
+  const missionsDiv = document.getElementById('missions');
+  missionsDiv.innerHTML = '';
+  const missions = [
+    {id:'m1',text:'Study 30 min',check: d => d.totalStudyMinutes>=30, reward:10},
+    {id:'m2',text:'1 hour non-stop session',check: d => d.badges.includes('1hour'), reward:25},
+    {id:'m3',text:'Grow 3 trees',check: d => totalTreesCount(d)>=3, reward:20}
+  ];
+  missions.forEach(m=>{
+    const done = m.check(DATA);
+    const row = document.createElement('div'); row.style.display='flex';row.style.justifyContent='space-between';row.style.alignItems='center';
+    row.innerHTML = `<div>${m.text}</div><div><button class="btn small ${done?'secondary':''}" ${done? 'disabled':''}>${done?'Done':'Claim'}</button></div>`;
+    const btn = row.querySelector('button');
+    btn.onclick = () => {
+      if(!m.check(DATA)) {
+        // not done
+        toast('Mission not completed yet');
+        return;
+      }
+      if(DATA.missions[m.id]) { toast('Already claimed'); return; }
+      DATA.missions[m.id] = true;
+      DATA.coins += m.reward;
+      saveData(); renderAll();
+      toast('Mission reward: +' + m.reward + ' coins');
+    };
+    missionsDiv.appendChild(row);
+  });
+}
+
+/* ---------- shop ---------- */
+const SHOP = [
+  {id:'decor_tree',title:'Decorative Tree',price:30,action:()=>createTree()},
+  {id:'bird_buy',title:'Buy Bird',price:20,action:()=>{
+    const a = ANIMAL_THRESH[0]; DATA.animalsUnlocked.push(a);
+  }},
+  {id:'coins20',title:'Buy 20 coins (demo)',price:-5,action:()=>{DATA.coins+=20;} }
+];
+
+function openShop(){ 
+  const modal = document.getElementById('modal'); modal.classList.add('open');
+  const grid = document.getElementById('shopGrid'); grid.innerHTML='';
+  SHOP.forEach(it=>{
+    const el = document.createElement('div'); el.className='shopItem';
+    el.innerHTML = `<div style="font-weight:700">${it.title}</div><div class="muted">Price: ${it.price>0?it.price+' coins':'Free'}</div><div style="margin-top:8px"><button class="btn small">${it.price>0?'Buy':'Get'}</button></div>`;
+    el.querySelector('button').onclick = ()=>{
+      if(it.price>0 && DATA.coins < it.price){ toast('Not enough coins'); return; }
+      if(it.price>0) DATA.coins -= it.price;
+      it.action();
+      saveData(); renderAll(); toast('Purchased: '+it.title);
+    };
+    grid.appendChild(el);
+  });
+}
+
+/* ---------- achievements ---------- */
+function checkBadges(){
+  BADGES.forEach(b=>{
+    if(!DATA.badges.includes(b.id) && b.check(DATA)){
+      DATA.badges.push(b.id);
+      DATA.coins += 10; // reward
+      toast('Badge unlocked: '+b.label+' +10 coins');
+    }
+  });
+}
+
+/* ---------- animals unlock logic based on total hours ---------- */
+function checkAnimalsUnlock(){
+  const hours = Math.floor(DATA.totalStudyMinutes/60);
+  ANIMAL_THRESH.forEach(a=>{
+    if(hours >= a.hours && !DATA.animalsUnlocked.some(x=>x.name===a.name)){
+      DATA.animalsUnlocked.push(a);
+      toast('Unlocked animal: ' + a.name + ' ' + a.emoji);
+    }
+  });
+}
+
+/* ---------- session & timer logic ---------- */
+let session = {
+  running:false, elapsedSeconds:0, interval:null, goalSeconds:3600, startTime:null, sessionXP:0
+};
+
+const displayTimer = document.getElementById('displayTimer');
+const progBar = document.getElementById('progBar');
+
+function startSession(){
+  if(session.running) return;
+  session.running = true;
+  session.startTime = Date.now();
+  session.elapsedSeconds = 0;
+  document.getElementById('startBtn').disabled = true;
+  document.getElementById('pauseBtn').disabled = false;
+  document.getElementById('endBtn').disabled = false;
+  document.getElementById('currStage').textContent = 'Studying';
+  session.interval = setInterval(()=> {
+    session.elapsedSeconds++;
+    displayTimer.textContent = fmtHMS(session.elapsedSeconds);
+    // increment study minutes only on each full minute
+    if(session.elapsedSeconds % 60 === 0){
+      DATA.totalStudyMinutes += 1; // +1 minute
+      DATA.coins += 1; // reward per minute
+      session.sessionXP += 2;
+      // grow current active tree(s)
+      growDuringSession(1); // each minute -> +1 progress on one active tree
+      ensureTreesFromTime(); // award per-time trees
+      recalcForestLevel();
+      checkAnimalsUnlock();
+      checkBadges();
+      saveData();
+      renderForest();
+      updateStats();
+      setupMissions();
+    }
+    // progress bar
+    const pct = session.goalSeconds ? Math.min(100, Math.floor(session.elapsedSeconds/session.goalSeconds*100)) : 0;
+    document.getElementById('sessionBar').style.width = pct + '%';
+    document.getElementById('progressText').textContent = pct+'%';
+    // session end if goal reached (if not unlimited)
+    if(session.goalSeconds && session.elapsedSeconds >= session.goalSeconds){
+      endSession(true);
+    }
+  }, 1000);
+
+  // start or resume focus watchers
+  startFocusWatcher();
+}
+
+function pauseSession(){
+  if(!session.running) return;
+  clearInterval(session.interval);
+  session.running = false;
+  document.getElementById('startBtn').disabled = false;
+  document.getElementById('pauseBtn').disabled = true;
+  document.getElementById('currStage').textContent = 'Paused';
+  stopFocusWatcher();
+  toast('Session paused');
+}
+
+function endSession(auto=false){
+  if(session.interval) clearInterval(session.interval);
+  session.running = false;
+  document.getElementById('startBtn').disabled = false;
+  document.getElementById('pauseBtn').disabled = true;
+  document.getElementById('endBtn').disabled = true;
+  document.getElementById('currStage').textContent = 'Idle';
+  // award XP -> coins
+  const bonus = Math.floor(session.sessionXP/10);
+  if(bonus>0){ DATA.coins += bonus; toast('Session bonus: '+bonus+' coins'); }
+  session.sessionXP = 0;
+  session.elapsedSeconds = 0;
+  displayTimer.textContent = '00:00:00';
+  // mark today's streak
+  updateStreak();
+  ensureTreesFromTime();
+  recalcForestLevel();
+  saveData();
+  renderAll();
+  stopFocusWatcher();
+  if(auto) toast('Goal reached — congrats!');
+}
+
+/* ---------- growDuringSession ----------
+   We will grow the earliest non-complete alive tree.
+   If none exist, create a new one and grow it.
+*/
+function growDuringSession(mins=1){
+  // find first alive tree with progress < 100
+  let t = DATA.trees.find(x=>x.alive && x.progress < 100);
+  if(!t){
+    // create new tree
+    createTree();
+    t = DATA.trees[DATA.trees.length-1];
+  }
+  t.progress = Math.min(100, t.progress + mins*3); // grow faster: +3 per minute
+  if(t.progress >= 100){ DATA.coins += 5; toast('A tree matured! +5 coins'); }
+}
+
+/* ---------- focus shield ----------
+   When user leaves tab, show overlay with countdown. If they don't come back, kill latest growing tree.
+*/
+let focusTimer = null, focusSecondsRemaining = 20, focusActive=false;
+function startFocusWatcher(){
+  document.addEventListener('visibilitychange', onVis);
+}
+function stopFocusWatcher(){
+  document.removeEventListener('visibilitychange', onVis);
+  clearInterval(focusTimer); focusActive=false;
+  document.getElementById('focusOverlay').style.display='none';
+}
+function onVis(){
+  if(document.hidden && session.running){
+    // start focus overlay
+    focusSecondsRemaining = 20;
+    focusActive = true;
+    document.getElementById('focusCountdown').textContent = focusSecondsRemaining;
+    document.getElementById('focusOverlay').style.display = 'flex';
+    focusTimer = setInterval(()=>{
+      focusSecondsRemaining--;
+      document.getElementById('focusCountdown').textContent = focusSecondsRemaining;
+      if(focusSecondsRemaining <= 0){
+        clearInterval(focusTimer);
+        focusActive=false;
+        document.getElementById('focusOverlay').style.display='none';
+        // dry the current growing tree
+        dryCurrentTree();
+      }
+    },1000);
+  } else {
+    // user returned
+    if(focusActive){
+      clearInterval(focusTimer); focusActive=false;
+      document.getElementById('focusOverlay').style.display='none';
+      toast('Welcome back — tree saved!');
+    }
+  }
+}
+document.getElementById('returnBtn').addEventListener('click', ()=> {
+  // emulate return: stop countdown and mark safe
+  clearInterval(focusTimer); focusActive=false;
+  document.getElementById('focusOverlay').style.display='none';
+  toast('Nice — you returned in time!');
+});
+function dryCurrentTree(){
+  // find last created alive tree and kill it (simulate drying)
+  const lastAlive = [...DATA.trees].reverse().find(t=>t.alive);
+  if(lastAlive){
+    lastAlive.alive = false;
+    saveData(); renderAll();
+    toast('Oh no! A tree dried because of distraction.');
+  } else {
+    toast('No active tree to dry.');
+  }
+}
+
+/* ---------- streak update ---------- */
+function updateStreak(){
+  const todayKey = new Date().toDateString();
+  if(DATA.lastStudyDay === todayKey){
+    // already counted for today
+  } else {
+    DATA.lastStudyDay = todayKey;
+    DATA.streak = (DATA.streak||0) + 1;
+    saveData();
+  }
+}
+
+/* ---------- UI wiring ---------- */
+document.getElementById('startBtn').addEventListener('click', ()=> {
+  // set goal from preset
+  const preset = Number(document.getElementById('presetTime').value);
+  session.goalSeconds = preset || 0;
+  document.getElementById('goalText').textContent = preset ? (preset/60)+' min' : 'Unlimited';
+  startSession();
+});
+document.getElementById('pauseBtn').addEventListener('click', pauseSession);
+document.getElementById('endBtn').addEventListener('click', ()=> endSession(false));
+document.getElementById('setGoalBtn').addEventListener('click', ()=> {
+  const v = prompt('Enter session goal in minutes (0 for unlimited)', '60');
+  const mins = Math.max(0, parseInt(v||'60'));
+  session.goalSeconds = mins * 60;
+  document.getElementById('goalText').textContent = mins ? mins+' min' : 'Unlimited';
+  toast('Goal set to '+document.getElementById('goalText').textContent);
+});
+document.getElementById('shopBtn').addEventListener('click', openShop);
+document.getElementById('closeModal').addEventListener('click', ()=> document.getElementById('modal').classList.remove('open'));
+document.getElementById('openShop').addEventListener('click', openShop);
+document.getElementById('buyTree').addEventListener('click', ()=> {
+  if(DATA.coins<30){ toast('Not enough coins'); return; }
+  DATA.coins-=30; createTree(); saveData(); renderAll();
+});
+document.getElementById('buyBird').addEventListener('click', ()=> {
+  if(DATA.coins<20){ toast('Not enough coins'); return; }
+  DATA.coins-=20; DATA.animalsUnlocked.push(ANIMAL_THRESH[0]); saveData(); renderAll();
+});
+document.getElementById('shareBtn').addEventListener('click', ()=> {
+  // generate simple share text
+  const text = `My forest: ${totalTreesCount(DATA)} trees, ${DATA.animalsUnlocked.map(a=>a.name).join(', ')}. Study with me!`;
+  navigator.clipboard?.writeText(text).then(()=> toast('Forest copied to clipboard!'));
+});
+document.getElementById('resetBtn').addEventListener('click', resetData);
+
+// avatar selection
+document.querySelectorAll('.avatar').forEach(a=>{
+  a.addEventListener('click', (e)=> {
+    document.querySelectorAll('.avatar').forEach(x=>x.classList.remove('selected'));
+    a.classList.add('selected');
+    DATA.avatars.selected = a.dataset.av;
+    saveData();
+    toast('Avatar selected');
+  });
+});
+
+// shop modal outside click close
+document.getElementById('modal').addEventListener('click', (e)=> {
+  if(e.target.id === 'modal') e.target.classList.remove('open');
+});
+
+/* ---------- initial render ---------- */
+function renderAll(){
+  renderForest(); updateStats(); recalcForestLevel(); setupMissions(); checkBadges();
+}
+renderAll();
+
+/* ---------- ensure initial trees from time and recalc ---------- */
+ensureTreesFromTime();
+recalcForestLevel();
+
+/* ---------- periodic autosave & checks ---------- */
+setInterval(()=> {
+  saveData(); ensureTreesFromTime(); recalcForestLevel(); checkAnimalsUnlock(); renderAll();
+}, 15*1000);
+
+/* ---------- keyboard shortcuts (for convenience) ---------- */
+document.addEventListener('keydown', (e)=>{
+  if(e.key===' '){ e.preventDefault(); session.running ? pauseSession() : startSession(); }
+  if(e.key==='s') saveData();
+});
+
+/* ---------- small helpful UI updates ---------- */
+document.getElementById('pauseBtn').disabled = true;
+document.getElementById('endBtn').disabled = true;
+
+/* ---------- load sample shop items quickly ---------- */
+// already in SHOP variable
+
+</script>
+</body>
+</html>
